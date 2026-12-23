@@ -1,0 +1,23 @@
+# Clients only know the aliases `chat`, `chat-small` and `embed`.
+# Swapping a model means editing .env, not the application.
+model_list:
+  - model_name: chat
+    litellm_params:
+      model: os.environ/CHAT_MODEL
+      api_base: os.environ/OLLAMA_BASE_URL
+  - model_name: chat-small
+    litellm_params:
+      model: os.environ/CHAT_SMALL_MODEL
+      api_base: os.environ/OLLAMA_BASE_URL
+  - model_name: embed
+    litellm_params:
+      model: os.environ/EMBED_MODEL
+      api_base: os.environ/OLLAMA_BASE_URL
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+
+litellm_settings:
+  callbacks: ["otel"]
+  request_timeout: 120
+  num_retries: 0   # keep failures visible; add retries on purpose, later

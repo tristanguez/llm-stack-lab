@@ -1,0 +1,101 @@
+// ---------- Logs: every container's stdout -> Loki ----------
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=llm-stack-lab"]
+  }
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service_name"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.app.receiver]
+}
+
+loki.process "app" {
+  // rag-api logs JSON. trace_id goes to structured metadata, never to a label:
+  // one label value per request would explode the index.
+  stage.match {
+    selector = "{service_name=\"rag-api\"}"
+    stage.json {
+      expressions = {level = "level", trace_id = "trace_id"}
+    }
+    stage.labels {
+      values = {level = ""}
+    }
+    stage.structured_metadata {
+      values = {trace_id = ""}
+    }
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ---------- Traces and metrics pushed by the applications (OTLP) ----------
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    metrics = [otelcol.processor.batch.default.input]
+    traces  = [otelcol.processor.batch.default.input]
+  }
+}
+
+otelcol.processor.batch "default" {
+  output {
+    metrics = [otelcol.exporter.prometheus.default.input]
+    traces  = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}
+
+otelcol.exporter.prometheus "default" {
+  forward_to = [prometheus.remote_write.mimir.receiver]
+}
+
+// ---------- Metrics scraped from the platform itself ----------
+prometheus.scrape "platform" {
+  targets = [
+    {"__address__" = "localhost:12345", "job" = "alloy"},
+    {"__address__" = "loki:3100", "job" = "loki"},
+    {"__address__" = "tempo:3200", "job" = "tempo"},
+    {"__address__" = "mimir:9009", "job" = "mimir"},
+    {"__address__" = "grafana:3000", "job" = "grafana"},
+    {"__address__" = "qdrant:6333", "job" = "qdrant"},
+  ]
+  scrape_interval = "30s"
+  forward_to      = [prometheus.remote_write.mimir.receiver]
+}
+
+prometheus.remote_write "mimir" {
+  endpoint {
+    url            = "http://mimir:9009/api/v1/push"
+    send_exemplars = true
+  }
+}

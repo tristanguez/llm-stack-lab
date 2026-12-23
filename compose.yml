@@ -1,0 +1,77 @@
+# Application layer: LLM gateway, vector store, RAG service.
+# Always combined with ONE observability layer:
+#   compose.explore.yml  step 1, all-in-one image
+#   compose.lgtm.yml     step 2, separate components
+# Both expose the same network alias `telemetry`, so nothing here changes between steps.
+name: llm-stack-lab
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:1.115.0
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run make env}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
+      CHAT_MODEL: ollama_chat/${CHAT_MODEL}
+      CHAT_SMALL_MODEL: ollama_chat/${CHAT_SMALL_MODEL}
+      EMBED_MODEL: ollama/${EMBED_MODEL}
+      LITELLM_OTEL_V2: "true"
+      LITELLM_OTEL_INTEGRATION_ENABLE_METRICS: "true"
+      OTEL_EXPORTER: otlp_http
+      OTEL_ENDPOINT: http://telemetry:4318
+      OTEL_SERVICE_NAME: litellm
+      # Prompts and answers stay out of telemetry.
+      OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: "no_content"
+    volumes:
+      - ./config/litellm/config.yaml:/app/config.yaml:ro
+    ports: ["127.0.0.1:4000:4000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://localhost:4000/health/liveliness', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    ports: ["127.0.0.1:6333:6333"]
+    healthcheck:
+      # The image has no curl: open the port with bash instead.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  rag-api:
+    build: ./app
+    image: llm-stack-lab/rag-api:dev
+    environment:
+      LITELLM_URL: http://litellm:4000
+      LITELLM_KEY: ${LITELLM_MASTER_KEY:?run make env}
+      QDRANT_URL: http://qdrant:6333
+      OTEL_SERVICE_NAME: rag-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://telemetry:4318
+      OTEL_METRIC_EXPORT_INTERVAL: "15000"
+      EXPORT_LOGS_OTLP: "false"
+    volumes:
+      - ./corpus:/corpus:ro
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      litellm: {condition: service_healthy}
+      qdrant: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+volumes:
+  qdrant-data:

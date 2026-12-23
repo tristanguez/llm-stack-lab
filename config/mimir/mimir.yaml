@@ -1,0 +1,30 @@
+multitenancy_enabled: false
+
+server:
+  http_listen_port: 9009
+
+blocks_storage:
+  backend: filesystem
+  filesystem: {dir: /data/blocks}
+  tsdb: {dir: /data/tsdb}
+  bucket_store: {sync_dir: /data/tsdb-sync}
+
+compactor:
+  data_dir: /data/compactor
+
+ingester:
+  ring: {replication_factor: 1}
+
+store_gateway:
+  sharding_ring: {replication_factor: 1}
+
+ruler_storage:
+  backend: filesystem
+  filesystem: {dir: /data/rules}
+
+limits:
+  compactor_blocks_retention_period: 14d
+  max_global_exemplars_per_user: 10000   # 0 by default: metric -> trace links need this
+
+usage_stats:
+  enabled: false

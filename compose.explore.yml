@@ -1,0 +1,12 @@
+# Step 1: everything in one container, to discover the tools. Nothing is persisted.
+services:
+  telemetry:
+    image: grafana/otel-lgtm:0.44.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?run make env}
+    ports: ["127.0.0.1:3000:3000"]
+
+  rag-api:
+    environment:
+      # No log collector in this mode: the app pushes its own logs.
+      EXPORT_LOGS_OTLP: "true"
