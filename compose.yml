@@ -7,7 +7,8 @@ name: llm-stack-lab
 
 services:
   litellm:
-    image: ghcr.io/berriai/litellm:1.115.0
+    build: ./gateway
+    image: llm-stack-lab/litellm:1.114.2
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run make env}
@@ -15,6 +16,7 @@ services:
       CHAT_MODEL: ollama_chat/${CHAT_MODEL}
       CHAT_SMALL_MODEL: ollama_chat/${CHAT_SMALL_MODEL}
       EMBED_MODEL: ollama/${EMBED_MODEL}
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"   # no download at startup
       LITELLM_OTEL_V2: "true"
       LITELLM_OTEL_INTEGRATION_ENABLE_METRICS: "true"
       OTEL_EXPORTER: otlp_http

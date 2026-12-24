@@ -1,0 +1,7 @@
+# Source of requirements.txt. After an edit, regenerate it with:
+#   uv pip compile gateway/requirements.in -o gateway/requirements.txt \
+#     --python-version 3.13 --universal --generate-hashes
+litellm[proxy]==1.114.2
+opentelemetry-sdk
+opentelemetry-exporter-otlp-proto-http
+opentelemetry-instrumentation-fastapi

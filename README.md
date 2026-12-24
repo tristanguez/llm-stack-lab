@@ -44,6 +44,7 @@ Grafana : <http://localhost:3000>. Pipeline Alloy : <http://localhost:12345> (é
 | Alias réseau `telemetry` | L'application ne change pas entre les étapes 1 et 2. |
 | Prompts exclus de la télémétrie | Une trace ne doit pas devenir une fuite de données. |
 | Aucune reprise automatique | Les pannes restent visibles tant qu'on les étudie. |
+| LiteLLM construit localement, dépendances vérifiées par hash | Des versions de LiteLLM ont été piratées en 2026 ; rien ne doit changer sans décision. |
 | Versions épinglées | Une mise à jour est une décision, testée puis réversible. |
 
 ## Limites assumées
