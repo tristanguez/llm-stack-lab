@@ -12,7 +12,7 @@
 | Chantier | Bilan | Description | Modèle | Effort | Dépend de | État |
 |----------|-------|-------------|--------|--------|-----------|------|
 | **A** | §3 | **Découverte (étape 1)** : `make explore`, retrouver une même requête en métriques, journaux et trace. À la main. | — | — | — | ✅ 2026-12-25 |
-| **B** | §4 | **Pile séparée (étape 2)** : `make up`, `make smoke`, puis navigation journal ↔ trace dans Grafana. À la main. | — | — | A | 🔲 |
+| **B** | §4 | **Pile séparée (étape 2)** : `make up`, `make smoke`, puis navigation journal ↔ trace dans Grafana. À la main. | — | — | A | ✅ 2026-12-25 |
 | **C** | §5 | **Tableau de bord** : latence par étape, erreurs, tokens, santé des composants ; JSON versionné. À la main. | — | — | B | 🔲 |
 | **D** | §6 | **Trois alertes** utiles, provisionnées par fichier et déclenchées pour de vrai. À la main. | — | — | C | 🔲 |
 | **I** | §7 | **Publication** : relecture des secrets, licence, captures d'écran, dépôt GitHub public. | Sonnet | low | D | 🔲 |
@@ -115,7 +115,24 @@ les vrais modèles Ollama. À confirmer ici.
 
 **Critère :** `make smoke` vert, les deux liens fonctionnent, les données survivent au redémarrage.
 
-**Bilan :**
+**Bilan (2026-12-25) :**
+
+*Fait.* Pile séparée démarrée avec les images officielles et les vrais modèles Ollama.
+`make smoke` : 5 contrôles sur 5.
+
+*Vérifié.*
+- Liens journal → trace et trace → journal dans Grafana.
+- Persistance : trace et journal d'une requête antérieure retrouvés après
+  `make down && make up`.
+
+*Observé.*
+- Les journaux arrivent en dernier (39 s, contre 1 s pour la trace). Cause probable, non
+  vérifiée : Alloy ne cherche les nouveaux conteneurs qu'à intervalles réguliers.
+- « Healthy » ne prouve pas grand-chose : 5 conteneurs sur 8 n'ont pas de test de santé.
+  `make smoke` vérifie que les données circulent réellement.
+
+*Limites.* Sauvegarde et restauration non testées (chantier H) : les données survivent à un
+redémarrage, pas à `make destroy` ni à la perte du disque.
 
 ## 5. Chantier C — Tableau de bord
 
