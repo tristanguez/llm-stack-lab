@@ -11,7 +11,7 @@
 
 | Chantier | Bilan | Description | Modèle | Effort | Dépend de | État |
 |----------|-------|-------------|--------|--------|-----------|------|
-| **A** | §3 | **Découverte (étape 1)** : `make explore`, retrouver une même requête en métriques, journaux et trace. À la main. | — | — | — | 🔲 |
+| **A** | §3 | **Découverte (étape 1)** : `make explore`, retrouver une même requête en métriques, journaux et trace. À la main. | — | — | — | ✅ 2026-12-25 |
 | **B** | §4 | **Pile séparée (étape 2)** : `make up`, `make smoke`, puis navigation journal ↔ trace dans Grafana. À la main. | — | — | A | 🔲 |
 | **C** | §5 | **Tableau de bord** : latence par étape, erreurs, tokens, santé des composants ; JSON versionné. À la main. | — | — | B | 🔲 |
 | **D** | §6 | **Trois alertes** utiles, provisionnées par fichier et déclenchées pour de vrai. À la main. | — | — | C | 🔲 |
@@ -39,9 +39,69 @@
 2. Poser cinq questions avec `make ask`, noter un `trace_id`.
 3. Dans Explore, retrouver cette requête dans Tempo, puis ses journaux dans Loki.
 
+** Raccourcis :**
+
+1. La trace
+
+[Ouvrir tes questions dans Tempo] (http://localhost:3000/explore?schemaVersion=1&panes=%7B%22v1m%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22tempo%22%7D%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22rag-api%5C%22+%26%26+name%3D%5C%22POST+%2Fask%5C%22%7D%22%2C%22limit%22%3A20%2C%22tableType%22%3A%22traces%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%2C%22compact%22%3Afalse%7D%7D&orgId=1)
+
+Tu devrais voir un tableau, avec une ligne par question posée.
+Clique sur l'identifiant bleu de la première ligne.
+Des barres horizontales s'affichent : chaque barre est une étape, et sa longueur est sa durée.
+Cherche la plus longue parmi rag.embed, rag.search et rag.generate.
+2. Le journal
+
+[Ouvrir les journaux dans Loki] (http://localhost:3000/explore?schemaVersion=1&panes=%7B%22rie%22:%7B%22datasource%22:%22loki%22,%22queries%22:%5B%7B%22refId%22:%22A%22,%22datasource%22:%7B%22type%22:%22loki%22,%22uid%22:%22loki%22%7D,%22expr%22:%22%7Bservice_name%3D%5C%22rag-api%5C%22%7D%20%7C%3D%20%5C%22ask%20answered%5C%22%22,%22queryType%22:%22range%22,%22editorMode%22:%22code%22,%22direction%22:%22backward%22%7D%5D,%22range%22:%7B%22from%22:%22now-6h%22,%22to%22:%22now%22%7D,%22panelsState%22:%7B%22logs%22:%7B%22sortOrder%22:%22Descending%22,%22visualisationType%22:%22logs%22,%22displayedFields%22:%5B%22___LOG_LINE_BODY___%22,%22___OTEL_LOG_ATTRIBUTES___%22%5D%7D%7D,%22compact%22:false%7D%7D&orgId=1)
+
+Clique sur une ligne ask answered pour la déplier. Tu y verras le modèle, le nombre de tokens et un trace_id. Un lien « Trace » devrait te ramener à la trace correspondante.
+
+3. La métrique
+
+[Ouvrir la durée moyenne par étape] (http://localhost:3000/explore?schemaVersion=1&panes=%7B%22gyb%22%3A%7B%22datasource%22%3A%22prometheus%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22prometheus%22%7D%2C%22expr%22%3A%22rag_stage_duration_seconds_sum+%2F+rag_stage_duration_seconds_count%22%2C%22range%22%3Atrue%2C%22instant%22%3Atrue%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%2C%22compact%22%3Afalse%7D%7D&orgId=1)
+
+On devrait voir une courbe par étape. Celle du haut est la plus lente en moyenne.
+
+Pour y retourner sans les liens
+
+Menu de gauche → Explore (icône de boussole) → la liste déroulante en haut choisit la source : Tempo, Loki ou Prometheus.
+Écrire la requête en dessous, puis Run query. Ces trois écrans suffisent pour le chantier A.
+
 **Critère :** expliquer sans notes à quoi sert chacun des trois signaux, sur cette requête précise.
 
-**Bilan :**
+**Bilan (2026-12-25) :**
+
+*Fait.* Une même requête retrouvée dans Tempo (trace), Loki (journal, par `trace_id`)
+et Prometheus (durée moyenne par étape).
+
+*Observé sur une requête de 10,21 s.*
+- `rag.generate` : 9,16 s, environ 90 % du total. `rag.embed` : 1,01 s. `rag.search` : 17 ms.
+- LiteLLM ajoute environ 40 ms ; optimiser Qdrant n'apporterait rien ici.
+- 441 tokens : 409 lus (consigne, extraits du corpus, question) et 32 écrits.
+
+*Diagnostic : première réponse lente.*
+- Symptôme : 32 tokens écrits en 9,11 s, soit environ 3,5 tokens/s.
+- Hypothèses : réponse trop longue, ou modèle déchargé de la mémoire.
+- Test : même question posée deux fois de suite, 10,38 s puis 1,32 s.
+- Cause : Ollama décharge le modèle après une période d'inactivité.
+- Décision : ne rien changer pour l'instant (compromis latence / mémoire).
+  À prendre en compte dans le seuil d'alerte du chantier D.
+
+*Panne rencontrée.* `docker pull ghcr.io/berriai/litellm:1.115.0` refusé (`denied`), même
+sans identifiants ; cause non trouvée. Contournement : LiteLLM 1.114.2 construit
+localement, dépendances vérifiées par hash.
+(D'autant qu'il y a eu un problème de sécurité dans un  passé récent sur ce sujet)
+
+*Métrique.* La moyenne depuis le démarrage est presque inutile : plate sans trafic, elle mélange
+démarrages à froid et requêtes rapides. Une fenêtre glissante (`rate(...[5m])`) est plus parlante.
+
+*Ce qui m'a surpris.* Beaucoup moins de tokens en sortie (32) qu'en entrée (409), je m'attendais à l'inverse.
+Mais... c'est logique, car les 409 incluent la consigne au système et, moins évident, la sortie de Qdrant
+est en _entrée du système_.
+QdRant est la base vectorielle utilisée pour faire des recherches RAG, à l'instar de LanceDB ou de Azure AI Search.
+Pour voir/explorer un peu QdRant, utiliser ce lien [dashboard] (http://localhost:6333/dashboard#/collections)
+
+*Limites.* Le corpus ne contient que 3 extraits et `top_k` vaut 3 : la recherche renvoie
+tout le corpus et ne trie rien. Rien n'est conservé à l'étape 1.
 
 ## 4. Chantier B — Pile séparée
 
