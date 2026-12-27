@@ -143,6 +143,10 @@ Construire dans l'interface, exporter le JSON dans `config/grafana/dashboards/`,
 
 **Bilan :**
 
+*Pannes invisibles.* Trois raisons successives de ne rien voir : Ollama relancé par son
+application parente ; plus de trafic pour révéler l'erreur ; 0/0 = NaN affiché en vert.
+Règles : vérifier que la panne existe, et distinguer « 0 erreur » de « aucune donnée ».
+
 ## 6. Chantier D — Alertes
 
 Candidates : taux d'échec de `rag_answers_total`, p95 de `generate`, composant avec `up == 0`.
