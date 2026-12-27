@@ -97,6 +97,10 @@
                     "mode": "absolute",
                     "steps": [
                       {
+                        "value": -1,
+                        "color": "#6e6e6e"
+                      },
+                      {
                         "value": 0,
                         "color": "green"
                       },
