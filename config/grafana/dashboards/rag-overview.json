@@ -5,7 +5,7 @@
     "name": "ad8fnwm",
     "namespace": "default",
     "uid": "13732607-b473-44ff-81c6-252f4d63cd59",
-    "resourceVersion": "1798349390519008",
+    "resourceVersion": "1798350074487014",
     "generation": 18,
     "creationTimestamp": "2026-12-26T00:18:48Z",
     "labels": {
@@ -13,7 +13,11 @@
     },
     "annotations": {
       "grafana.app/createdBy": "user:bg8a6ggsmibcwb",
-      "grafana.app/saved-from-ui": "Grafana v13.4.1 (25306c3ca1)",
+      "grafana.app/managedBy": "classic-file-provisioning",
+      "grafana.app/managerId": "lab",
+      "grafana.app/sourceChecksum": "edff4e91fda222290bccae19e36631bb",
+      "grafana.app/sourcePath": "/var/lib/grafana/dashboards/rag-overview.json",
+      "grafana.app/sourceTimestamp": "1798349966000",
       "grafana.app/updatedBy": "user:bg8a6ggsmibcwb",
       "grafana.app/updatedTimestamp": "2026-12-27T05:29:50Z"
     }
