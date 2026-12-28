@@ -63,3 +63,7 @@ Grafana : <http://localhost:3000>. Pipeline Alloy : <http://localhost:12345> (é
 - [Chantiers](docs/chantiers.md) : avancement
 - [Métriques](docs/metriques.md) : ce qui est réellement émis
 - [Runbooks](docs/runbooks/) : une fiche par panne étudiée
+
+## Licence
+
+Code sous licence [MIT](LICENSE). Les modèles et les logiciels utilisés gardent leur propre licence.
