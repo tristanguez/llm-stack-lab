@@ -13,8 +13,8 @@
 |----------|-------|-------------|--------|--------|-----------|------|
 | **A** | §3 | **Découverte (étape 1)** : `make explore`, retrouver une même requête en métriques, journaux et trace. À la main. | — | — | — | ✅ 2026-12-25 |
 | **B** | §4 | **Pile séparée (étape 2)** : `make up`, `make smoke`, puis navigation journal ↔ trace dans Grafana. À la main. | — | — | A | ✅ 2026-12-25 |
-| **C** | §5 | **Tableau de bord** : latence par étape, erreurs, tokens, santé des composants ; JSON versionné. À la main. | — | — | B | 🔲 |
-| **D** | §6 | **Trois alertes** utiles, provisionnées par fichier et déclenchées pour de vrai. À la main. | — | — | C | 🔲 |
+| **C** | §5 | **Tableau de bord** : latence par étape, erreurs, tokens, santé des composants ; JSON versionné. À la main. | — | — | B | ✅ 2026-12-25 |
+| **D** | §6 | **Trois alertes** utiles, provisionnées par fichier et déclenchées pour de vrai. À la main. | — | — | C | ✅ 2026-12-27 |
 | **I** | §7 | **Publication** : relecture des secrets, licence, captures d'écran, dépôt GitHub public. | Sonnet | low | D | 🔲 |
 | **E** | §8 | **Pannes et runbooks** : provoquer, détecter, diagnostiquer, réparer, rédiger. À la main. | — | — | D | 🔲 |
 | **F** | §9 | **Banc d'essai** reproductible `chat` contre `chat-small`. | Opus | medium | B | 🔲 |
@@ -154,7 +154,22 @@ Lire d'abord le piège décrit dans `docs/metriques.md`. Fichiers dans `config/g
 
 **Critère :** chaque alerte a été déclenchée, puis est revenue à la normale. Heures notées au bilan.
 
-**Bilan :**
+**Bilan (2026-12-27) :**
+
+*Fait.* Trois alertes versionnées en YAML, revenues seules après `make destroy && make up`.
+
+| Alerte | Déclenchée par | Résultat |
+|---|---|---|
+| Trop d'échecs (> 5 %, 1 min) | arrêt d'Ollama | Firing, puis Normal |
+| Composant arrêté (`up` < 1, 1 min) | arrêt de Qdrant | Firing, puis Normal |
+| Réponses lentes (p95 > 5 s, 10 min) | modèle déchargé après chaque question | Pending 10 min, Firing, puis Normal |
+
+*Choix.*
+- 10 minutes d'attente sur la lenteur : un démarrage à froid isolé ne doit réveiller personne.
+- Absence de données : normale pour le trafic, anormale pour `up`.
+
+*Limites.* Aucun destinataire configuré : les alertes ne sont visibles que dans Grafana.
+Ollama n'est pas surveillé directement, seulement par les échecs qu'il provoque.
 
 ## 7. Chantier I — Publication
 
