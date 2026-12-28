@@ -2,6 +2,10 @@
 
 Une petite pile d'inférence IA locale, conçue pour être **exploitée** : déployée, observée, cassée, réparée.
 
+![Tableau de bord pendant une panne d'Ollama : 85,2 % d'échecs](docs/images/panne-ollama.png)
+
+*Ollama arrêté volontairement : 85,2 % des réponses échouent, alors que tous les composants surveillés restent au vert.*
+
 ```
 question ──> rag-api ──> LiteLLM ──> Ollama (natif, sur l'hôte)
                 │

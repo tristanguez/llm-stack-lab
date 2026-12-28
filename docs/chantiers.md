@@ -13,7 +13,7 @@
 |----------|-------|-------------|--------|--------|-----------|------|
 | **A** | §3 | **Découverte (étape 1)** : `make explore`, retrouver une même requête en métriques, journaux et trace. À la main. | — | — | — | ✅ 2026-12-25 |
 | **B** | §4 | **Pile séparée (étape 2)** : `make up`, `make smoke`, puis navigation journal ↔ trace dans Grafana. À la main. | — | — | A | ✅ 2026-12-25 |
-| **C** | §5 | **Tableau de bord** : latence par étape, erreurs, tokens, santé des composants ; JSON versionné. À la main. | — | — | B | ✅ 2026-12-25 |
+| **C** | §5 | **Tableau de bord** : latence par étape, erreurs, tokens, santé des composants ; JSON versionné. À la main. | — | — | B | ✅ 2026-12-27 |
 | **D** | §6 | **Trois alertes** utiles, provisionnées par fichier et déclenchées pour de vrai. À la main. | — | — | C | ✅ 2026-12-27 |
 | **I** | §7 | **Publication** : relecture des secrets, licence, captures d'écran, dépôt GitHub public. | Sonnet | low | D | 🔲 |
 | **E** | §8 | **Pannes et runbooks** : provoquer, détecter, diagnostiquer, réparer, rédiger. À la main. | — | — | D | 🔲 |
